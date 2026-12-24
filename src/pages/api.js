@@ -24,7 +24,9 @@ export async function GET({ url }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: "openai/gpt-oss-20b",
+          // Laag houden: drie artiestennamen bedenken vraagt weinig denkwerk, en zo blijft het snel
+          reasoning_effort: "low",
           messages: [
             {
               role: "system",

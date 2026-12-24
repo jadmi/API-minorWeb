@@ -355,9 +355,16 @@ form.addEventListener("submit", async (e) => {
 
   setPlaying(true);
 
-  // WebAI call, hulp van Jad 
-  if ('LanguageModel' in self) {
+  // Alleen Web AI gebruiken als het model al gedownload is, anders Groq
+  const webAiReady =
+    "LanguageModel" in self &&
+    (await LanguageModel.availability()) === "available";
+
+  // WebAI call, hulp van Jad
+  if (webAiReady) {
     const session = await LanguageModel.create({
+      // Artiestennamen zijn meestal Engels, en Nederlands wordt niet ondersteund
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
       initialPrompts: [{
         role: "system",
         content: "Je geeft drie muziek artiesten terug gebaseerd op wat de gebruiker als input geeft, alleen de artiesten namen en niks anders. Als de gebruiker een muziekartiest op geeft geef dan drie artiesten die vergelijkbare muziek hebben.  Geef exact drie artiesten terug, elke artiest gescheiden door een komma. Gebruik geen markdown of andere opmaak in je berichten. Geen markdown, geen nummering, geen extra tekst. Geen lege regels. Als je niks uit de user input kan halen en/of de opgegeven input is een naam maar geen spotify artiest zeg dan aan: Sorry hier kan ik geen artiesten uit halen, probeer wat anders!"
@@ -367,37 +374,33 @@ form.addEventListener("submit", async (e) => {
     console.log(result);
     session.destroy();
 
-const response = await fetch(`/api?artist=${result}&skip_groq=true`);  const data = await response.json();
-  if (data.error) {
-  errorMsg.textContent = "Sorry, hier kan ik geen artiesten uit halen. Probeer wat anders!";
-  errorMsg.style.display = "block";
-  setPlaying(false);
-  return;
-  }
-  renderResults(data.results, true);
-  localStorage.setItem("results", JSON.stringify(data.results));
-
+    const response = await fetch(`/api?artist=${result}&skip_groq=true`);
+    const data = await response.json();
+    if (data.error) {
+      errorMsg.textContent = "Sorry, hier kan ik geen artiesten uit halen. Probeer wat anders!";
+      errorMsg.style.display = "block";
+      setPlaying(false);
+      return;
+    }
+    renderResults(data.results, true);
+    localStorage.setItem("results", JSON.stringify(data.results));
   } else {
+    const response = await fetch(`/api?artist=${userInput}`);
+    const data = await response.json();
 
-const response = await fetch(`/api?artist=${userInput}`);  
-const data = await response.json();
+    // Error als er niks gevonden kan worden of geen input
+    if (data.error) {
+      errorMsg.textContent = "Sorry, hier kan ik geen artiesten uit halen. Probeer wat anders!";
+      errorMsg.style.display = "block";
+      setPlaying(false);
+      return;
+    }
+    renderResults(data.results);
+    localStorage.setItem("results", JSON.stringify(data.results));
+  }
 
-// Error als er niks gevonden kan worden of geen input
-if (data.error) {
-  errorMsg.textContent = "Sorry, hier kan ik geen artiesten uit halen. Probeer wat anders!";
-  errorMsg.style.display = "block";
   setPlaying(false);
-  return;
-}
-  renderResults(data.results);
-  localStorage.setItem("results", JSON.stringify(data.results));
-}
-
-setPlaying(false);
-
-
 });
-
     
 </script>
 
